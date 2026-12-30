@@ -354,16 +354,18 @@ async function check() {
         await checkCueSplit(page);
         await checkCueImport(page);
         await checkCueOffsets(page);
-        await checkCuePlayback(page);
         await checkCueTimingRefresh(page);
       }
     }
-    const stylePage = await browser.newPage();
-    stylePage.on('pageerror', e => errors.push(e.message));
-    await stylePage.goto(origin + '/#studio');
-    await stylePage.click('[data-studio-tab="audio"]');
-    await checkLiveSubtitleStyle(stylePage);
-    await stylePage.close();
+    // Start playback with a seekable clock and a fresh page after the earlier export checks.
+    for (const checkPreview of [checkCuePlayback, checkLiveSubtitleStyle]) {
+      const previewPage = await browser.newPage();
+      previewPage.on('pageerror', e => errors.push(e.message));
+      await previewPage.goto(origin + '/#studio');
+      await previewPage.click('[data-studio-tab="audio"]');
+      await checkPreview(previewPage);
+      await previewPage.close();
+    }
     assert.deepEqual(errors, []);
     console.log('Creator Tools direct entry, Unicode revision reload and six tabs passed');
   } finally {
